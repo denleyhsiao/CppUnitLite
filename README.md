@@ -68,6 +68,19 @@ This repository includes a unit test example based on a deque (`DequeTest`), usi
 | DequeDefaultTest.cpp | unit test file with default SetUp/TearDown |
 | Deque.h/Deque.cpp | deque definition & implementation |
 
+## Release
+Pushing a version tag matching `v*` (for example `v0.2.0`) automatically triggers [.github/workflows/release.yml](.github/workflows/release.yml), which:
+- Builds, tests (`ctest`), and packages static & shared release archives for Linux, macOS, and Windows (plus `SHA256SUMS.txt`).
+- Generates release notes from [CHANGELOG.md](CHANGELOG.md) and commit history since the previous tag via [scripts/generate-changelog.sh](scripts/generate-changelog.sh).
+- Publishes the changelog and prebuilt artifacts to the GitHub Releases page.
+
+Preview changelog locally before tagging:
+```bash
+./scripts/generate-changelog.sh v0.2.0
+git tag -a v0.2.0 -m "Release v0.2.0"
+git push origin v0.2.0
+```
+
 ## License
 Released under the terms of the GNU General Public License version 2 or later. See [LICENSE](LICENSE).
 

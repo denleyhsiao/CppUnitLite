@@ -1,0 +1,147 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-artifacts:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+            platform: linux
+            generator: TGZ
+            cxx_flags: "-Wall -Wextra -Wpedantic -Werror"
+          - name: macOS
+            os: macos-latest
+            platform: macos
+            generator: TGZ
+            cxx_flags: "-Wall -Wextra -Wpedantic -Werror"
+          - name: Windows
+            os: windows-latest
+            platform: windows
+            generator: ZIP
+            cxx_flags: ""
+
+    name: Build ${{ matrix.name }} Packages
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build, Test, and Package (Static & Shared)
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          case "$(uname -m)" in
+            x86_64|amd64) ARCH="x64" ;;
+            aarch64|arm64) ARCH="arm64" ;;
+            *) ARCH="$(uname -m)" ;;
+          esac
+
+          mkdir -p dist
+          for LINKAGE in static shared; do
+            if [ "${LINKAGE}" = "shared" ]; then
+              SHARED_FLAG="ON"
+            else
+              SHARED_FLAG="OFF"
+            fi
+
+            BUILD_DIR="build-${LINKAGE}"
+            if [ -n "${{ matrix.cxx_flags }}" ]; then
+              cmake -S . -B "${BUILD_DIR}" \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DBUILD_SHARED_LIBS="${SHARED_FLAG}" \
+                -DCMAKE_CXX_FLAGS="${{ matrix.cxx_flags }}"
+            else
+              cmake -S . -B "${BUILD_DIR}" \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DBUILD_SHARED_LIBS="${SHARED_FLAG}"
+            fi
+
+            cmake --build "${BUILD_DIR}" --config Release --parallel
+            ctest --test-dir "${BUILD_DIR}" --build-config Release --output-on-failure
+
+            cpack --config "${BUILD_DIR}/CPackConfig.cmake" \
+              -C Release \
+              -G "${{ matrix.generator }}" \
+              -B dist \
+              -D "CPACK_PACKAGE_FILE_NAME=CppUnitLite-${TAG}-${{ matrix.platform }}-${ARCH}-${LINKAGE}"
+          done
+
+          rm -rf dist/_CPack_Packages
+          ls -lh dist
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
+
+  publish-release:
+    name: Create GitHub Release
+    needs: build-artifacts
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download All Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate Checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum *.tar.gz *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Generate Release Notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/generate-changelog.sh "${GITHUB_REF_NAME}" > release-notes.md
+          cat release-notes.md
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          PRERELEASE_ARGS=()
+          if [[ "${TAG}" == *-* ]]; then
+            PRERELEASE_ARGS+=(--prerelease)
+          fi
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" \
+              --title "CppUnitLite ${TAG}" \
+              --notes-file release-notes.md \
+              "${PRERELEASE_ARGS[@]}"
+            gh release upload "${TAG}" dist/* --clobber
+          else
+            gh release create "${TAG}" dist/* \
+              --title "CppUnitLite ${TAG}" \
+              --notes-file release-notes.md \
+              "${PRERELEASE_ARGS[@]}"
+          fi

@@ -68,6 +68,9 @@ install(DIRECTORY "${PROJECT_SOURCE_DIR}/include/${PROJECT_NAME}"
   DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
   FILES_MATCHING PATTERN "*.h"
 )
+install(FILES "${PROJECT_SOURCE_DIR}/LICENSE"
+  DESTINATION "${CMAKE_INSTALL_DOCDIR}"
+)
 
 include(CMakePackageConfigHelpers)
 configure_package_config_file(
@@ -93,6 +96,9 @@ install(
 )
 
 if(CPPUNITLITE_IS_TOP_LEVEL)
+  if(WIN32)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+  endif()
   include(CTest)
   if(BUILD_TESTING)
     add_subdirectory(tests)
