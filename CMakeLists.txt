@@ -12,7 +12,12 @@ else()
 endif()
 
 option(ENABLE_MEMORYLEAKWARN "Open memory leak warn" ON)
+option(CPPUNITLITE_BUILD_LIGHT "Build minimal STL CppUnitLite::Light library" ON)
 option(CPPUNITLITE_BUILD_EXAMPLES "Build CppUnitLite examples" ${CPPUNITLITE_IS_TOP_LEVEL})
+
+if(CPPUNITLITE_IS_TOP_LEVEL)
+  include(CTest)
+endif()
 
 configure_file(
   "${PROJECT_SOURCE_DIR}/CppUnitLiteConfig.h.in"
@@ -81,6 +86,10 @@ install(FILES "${PROJECT_SOURCE_DIR}/LICENSE"
   DESTINATION "${CMAKE_INSTALL_DOCDIR}"
 )
 
+if(CPPUNITLITE_BUILD_LIGHT)
+  add_subdirectory(light)
+endif()
+
 include(CMakePackageConfigHelpers)
 configure_package_config_file(
   "${PROJECT_SOURCE_DIR}/cmake/${PROJECT_NAME}Config.cmake.in"
@@ -105,7 +114,6 @@ install(
 )
 
 if(CPPUNITLITE_IS_TOP_LEVEL)
-  include(CTest)
   if(BUILD_TESTING)
     add_subdirectory(tests)
   endif()

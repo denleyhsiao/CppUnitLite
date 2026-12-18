@@ -17,6 +17,7 @@ COPY CMakeLists.txt CppUnitLiteConfig.h.in LICENSE ./
 COPY cmake ./cmake
 COPY include ./include
 COPY src ./src
+COPY light ./light
 COPY example ./example
 COPY tests ./tests
 
@@ -27,7 +28,7 @@ RUN cmake -S . -B build \
         -DENABLE_MEMORYLEAKWARN="${ENABLE_MEMORYLEAKWARN}" \
         -DCMAKE_CXX_FLAGS="${CXX_FLAGS}" \
     && cmake --build build --parallel "$(nproc)" \
-    && ctest --test-dir build --output-on-failure \
+    && ctest --test-dir build --output-on-failure --timeout 30 \
     && DESTDIR=/staging cmake --install build
 
 FROM toolchain AS dev
@@ -39,6 +40,7 @@ CMD ["/bin/bash"]
 FROM debian:bookworm-slim AS runtime
 COPY --from=builder /staging/usr/local/ /usr/local/
 COPY --from=builder /src/build/example/DequeTest /usr/local/bin/DequeTest
+COPY --from=builder /src/build/example/DequeLightTest /usr/local/bin/DequeLightTest
 RUN ldconfig \
     && useradd --system --no-create-home --shell /usr/sbin/nologin appuser
 USER appuser

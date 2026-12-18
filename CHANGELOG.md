@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Consolidated the minimal 8-file STL `light` variant into `light/` on `master` as `CppUnitLite::Light` (unified under GPLv2+), supporting both unified builds (`CPPUNITLITE_BUILD_LIGHT=ON`) and standalone builds (`cmake -S light`).
+- Added `example/DequeLightTest.cpp` and `light/tests/` (`CppUnitLiteLightTest`, `CppUnitLiteLightFailureTest`) integrated into `CTest`.
+
+### Changed
+- Simplified `.github/workflows/ci-release.yml` to build and package both standard and `light` variants from a single tagged commit without cross-branch checkouts.
+- Updated `Dockerfile` to build, test, and install both `CppUnitLite::CppUnitLite` and `CppUnitLite::Light`.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
