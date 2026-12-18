@@ -19,8 +19,17 @@ configure_file(
   "${PROJECT_BINARY_DIR}/CppUnitLiteConfig.h"
 )
 
+if(CPPUNITLITE_IS_TOP_LEVEL AND WIN32)
+  set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+endif()
+
 add_library(${PROJECT_NAME})
 add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
+
+target_compile_definitions(${PROJECT_NAME}
+  PRIVATE
+    $<$<BOOL:${MSVC}>:_CRT_SECURE_NO_WARNINGS>
+)
 
 include(GNUInstallDirs)
 target_include_directories(${PROJECT_NAME}
@@ -96,9 +105,6 @@ install(
 )
 
 if(CPPUNITLITE_IS_TOP_LEVEL)
-  if(WIN32)
-    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-  endif()
   include(CTest)
   if(BUILD_TESTING)
     add_subdirectory(tests)

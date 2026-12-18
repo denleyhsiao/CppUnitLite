@@ -63,7 +63,7 @@ char *SimpleString::asCharString () const
 
 int SimpleString::size() const
 {
-	return strlen (buffer);
+	return static_cast<int>(strlen (buffer));
 }
 
 SimpleString::~SimpleString ()
