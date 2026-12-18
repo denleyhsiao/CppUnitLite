@@ -39,11 +39,6 @@ TestRegistry& TestRegistry::instance ()
 
 void TestRegistry::add (Test *test)
 {
-	if (tests == 0) {
-		tests = test;
-		return;
-	}
-
 	test->setNext (tests);
 	tests = test;
 }

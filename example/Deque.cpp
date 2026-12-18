@@ -37,9 +37,16 @@ void Deque::push_back(int i)
 
 void Deque::push_front(int i)
 {
-	itsSize++;
-	grow(1);
+	if (itsSize >= itsCap)
+	{
+		grow(1);
+	}
+	else
+	{
+		array_copy(1);
+	}
 	itsData[0] = i;
+	itsSize++;
 }
 
 int Deque::pop_back()
@@ -50,8 +57,8 @@ int Deque::pop_back()
 int Deque::pop_front()
 {
 	int value = itsData[0];
-	shrink();
 	itsSize--;
+	shrink();
 	return value;
 }
 
@@ -74,7 +81,7 @@ void Deque::array_copy(const int* source,
 					  int source_start,
 					  int destination_start)
 {
-	for (int i = 0; i <= itsSize; i++)
+	for (int i = 0; i < itsSize; i++)
 		destination[i + destination_start] = source[i + source_start];
 }
 

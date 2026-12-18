@@ -16,7 +16,7 @@
 
 int CommandLineTestRunner::repeat = 0;
 
-void CommandLineTestRunner::RunAllTests(int ac, char** av)
+int CommandLineTestRunner::RunAllTests(int ac, char** av)
 {
 #ifdef ENABLE_MEMORYLEAKWARN
 	MemoryLeakWarning::Enable();
@@ -24,15 +24,19 @@ void CommandLineTestRunner::RunAllTests(int ac, char** av)
 
 	SetOptions(ac, av);
 
+	int totalFailures = 0;
 	do
 	{
 		TestResult tr;
 		TestRegistry::runAllTests(tr);
-	} while (--repeat);
+		totalFailures += tr.getFailureCount();
+	} while (--repeat > 0);
 
 #ifdef ENABLE_MEMORYLEAKWARN
 	MemoryLeakWarning::Report();
 #endif
+
+	return totalFailures;
 }
 
 void CommandLineTestRunner::SetOptions(int ac, char** av)
@@ -62,11 +66,11 @@ void CommandLineTestRunner::SetRepeatCount(int ac, char** av, int& i)
 	else if (i + 1 < ac)
 	{
 		repeat = atoi(av[i+1]);
-		if (repeat != 0)
+		if (repeat != 0 || 0 == strcmp("0", av[i+1]))
 			i++;
 	}
 
-	if (0 == repeat)
+	if (repeat <= 0)
 		repeat = 2;
 
 }

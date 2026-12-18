@@ -33,6 +33,7 @@ public:
 		int lineNumber,
 		void (*setUp)(),
 		void (*tearDown)());
+	virtual ~Test() {}
 
 	virtual void	run (TestResult& result) = 0;
 	virtual SimpleString getFormattedName() const;

@@ -27,6 +27,7 @@ Test::Test (const SimpleString& groupName,
 			, name_(testName)
 			, file_(fileName)
 			, lineNumber_(lineNumber)
+			, next_(0)
 			, setUp_(setUp)
 			, tearDown_(tearDown)
 {

@@ -4,7 +4,7 @@
 class CommandLineTestRunner
 {
 public:
-  static void RunAllTests(int ac, char** av);
+  static int RunAllTests(int ac, char** av);
 
 private:
   static void SetOptions(int ac, char** av);

@@ -66,3 +66,8 @@ void TestResult::testsEnded ()
 	fprintf (stdout, "%d tests , %d ran, %d checks, %d ignored, %d filtered out)\n",
 		testCount, runCount, checkCount, ignoredCount , filteredOutCount);
 }
+
+int TestResult::getFailureCount () const
+{
+	return failureCount;
+}

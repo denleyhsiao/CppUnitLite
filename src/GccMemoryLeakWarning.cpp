@@ -1,7 +1,16 @@
 #include "CppUnitLite/MemoryLeakWarning.h"
 
+#include <new>
 #include <stdlib.h>
 #include <stdio.h>
+
+#if __cplusplus >= 201103L
+#define CPPUNITLITE_NOEXCEPT noexcept
+#define CPPUNITLITE_THROW_BAD_ALLOC
+#else
+#define CPPUNITLITE_NOEXCEPT throw()
+#define CPPUNITLITE_THROW_BAD_ALLOC throw(std::bad_alloc)
+#endif
 
 static int allocatedBlocks = 0;
 static int initialBlocksUsed = 0;
@@ -25,12 +34,17 @@ void  FinalReport()
 static int blockUsageCheckPoint = 0;
 static int arrayUsageCheckPoint = 0;
 static int ignoreCount = 0;
+static bool atexitRegistered = false;
 
 void MemoryLeakWarning::Enable()
 {
   initialBlocksUsed = allocatedBlocks;
   initialArraysUsed = allocatedArrays;
-  atexit(FinalReport);
+  if (!atexitRegistered)
+  {
+    atexit(FinalReport);
+    atexitRegistered = true;
+  }
 }
 
 void MemoryLeakWarning::Report()
@@ -76,17 +90,25 @@ bool MemoryLeakWarning::UsageIsNotBallanced()
   if (blockBalance == 0 && arrayBalance == 0)
     return false;
   else if (blockBalance + arrayBalance == 0)
-    sprintf(message, "No leaks but some arrays were deleted without []\n");
+    snprintf(message, sizeof(message), "No leaks but some arrays were deleted without []\n");
   else
     {
       int nchars = 0;
+      message[0] = '\0';
       if (blockUsageCheckPoint != allocatedBlocks)
-        nchars = sprintf(message, "this test leaks %d blocks",
-                         allocatedBlocks - blockUsageCheckPoint);
+        nchars = snprintf(message, sizeof(message), "this test leaks %d blocks",
+                          allocatedBlocks - blockUsageCheckPoint);
 
       if (arrayUsageCheckPoint != allocatedArrays)
-        sprintf(message + nchars, "this test leaks %d arrays",
-                allocatedArrays - arrayUsageCheckPoint);
+        {
+          if (nchars > 0 && static_cast<size_t>(nchars) < sizeof(message))
+            snprintf(message + nchars, sizeof(message) - static_cast<size_t>(nchars),
+                     "; this test leaks %d arrays",
+                     allocatedArrays - arrayUsageCheckPoint);
+          else if (nchars == 0)
+            snprintf(message, sizeof(message), "this test leaks %d arrays",
+                     allocatedArrays - arrayUsageCheckPoint);
+        }
     }
 
   return true;
@@ -97,29 +119,55 @@ const char* MemoryLeakWarning::Message()
   return message;
 }
 
-void* operator new(size_t size)
+void* operator new(size_t size) CPPUNITLITE_THROW_BAD_ALLOC
 {
+  if (size == 0)
+    size = 1;
+  void* mem = malloc(size);
+  if (mem == NULL)
+    throw std::bad_alloc();
   allocatedBlocks++;
-  return malloc(size);
+  return mem;
 }
 
-void operator delete(void* mem)
+void operator delete(void* mem) CPPUNITLITE_NOEXCEPT
 {
+  if (mem == NULL)
+    return;
   allocatedBlocks--;
   free(mem);
 }
 
-void* operator new[](size_t size)
+void* operator new[](size_t size) CPPUNITLITE_THROW_BAD_ALLOC
 {
+  if (size == 0)
+    size = 1;
+  void* mem = malloc(size);
+  if (mem == NULL)
+    throw std::bad_alloc();
   allocatedArrays++;
-  return malloc(size);
+  return mem;
 }
 
-void operator delete[](void* mem)
+void operator delete[](void* mem) CPPUNITLITE_NOEXCEPT
 {
+  if (mem == NULL)
+    return;
   allocatedArrays--;
   free(mem);
 }
+
+#ifdef __cpp_sized_deallocation
+void operator delete(void* mem, size_t) CPPUNITLITE_NOEXCEPT
+{
+  operator delete(mem);
+}
+
+void operator delete[](void* mem, size_t) CPPUNITLITE_NOEXCEPT
+{
+  operator delete[](mem);
+}
+#endif
 
 void IgnoreLeaks(int n)
 {

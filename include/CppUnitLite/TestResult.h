@@ -22,7 +22,8 @@ class Failure;
 class TestResult
 {
 public:
-	TestResult (); 
+	TestResult ();
+	virtual ~TestResult () {}
 	virtual void	testsStarted ();
 	virtual void	countTest();
 	virtual void	countRun();
@@ -31,6 +32,7 @@ public:
 	virtual void	countIgnored();
 	virtual void	addFailure (const Failure& failure);
 	virtual void	testsEnded ();
+	int             getFailureCount () const;
 	
 private:
 	int     testCount;
