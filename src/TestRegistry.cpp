@@ -96,7 +96,7 @@ bool TestRegistry::testShouldRun(Test* test, TestResult& result)
     else
     {
 		result.countFilteredOut();
-		return false;;
+		return false;
     }
 
 }

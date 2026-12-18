@@ -25,8 +25,8 @@ class Failure
 {
 
 public:
-    Failure(Test*, const SimpleString& theMessage);
-    Failure(Test*);
+    Failure(Test*, const SimpleString& theMessage, long theLineNumber = -1);
+    Failure(Test*, long theLineNumber = -1);
     Failure(const Failure& other);
 	virtual ~Failure() {}
 

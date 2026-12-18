@@ -1,5 +1,5 @@
-#ifndef D_CommadnLineTestRunner_H
-#define D_CommadnLineTestRunner_H
+#ifndef D_CommandLineTestRunner_H
+#define D_CommandLineTestRunner_H
 
 class CommandLineTestRunner
 {

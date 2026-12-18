@@ -1,53 +1,59 @@
 # CppUnitLite
-[![Build Status][travis_image]][travis_url]
-[![Code Climate][codeclimate_image]][codeclimate_url]
-[![Test Coverage][testcoverage_image]][testcoverage_url]
-[![MIT License][license-image]][license-url]
+[![CI][ci_image]][ci_url]
+[![GPLv2+ License][license-image]][license-url]
 
 [中文](README_cn.md)
 
-Lightweight C++ unit test framework, is based on the original by Michael Feathers.
+Lightweight C++ unit test framework, based on the original by Michael Feathers.
 See [more](http://c2.com/cgi/wiki?CppUnitLite).
 
 ## Install
-Require installed cmake
+Requires CMake >= 3.10.
+
 ### By brew
 ```bash
 brew tap denleyhsiao/tap && brew install CppUnitLite
 ```
 
 ### By source
-1. Download source: `git clone https://github.com/denleyhsiao/CppUnitLite`
-2. Modify configure: `ccmake .`
-    - ENABLE_MEMORYLEAKWARN：Open or close memory leak warn check，default open
-3. Build & install
+1. Download source: `git clone https://github.com/denleyhsiao/CppUnitLite && cd CppUnitLite`
+2. Configure options (optional):
+    - `ENABLE_MEMORYLEAKWARN`: Enable or disable memory leak check (default `ON`)
+    - `BUILD_SHARED_LIBS`: Build shared library instead of static library (default `OFF`)
+    - `CPPUNITLITE_BUILD_EXAMPLES`: Build example executable (default `ON` for top-level build)
+    - `BUILD_TESTING`: Build and register unit tests with CTest (default `ON` for top-level build)
+3. Build, test & install:
 
 ```bash
-cmake .
-make
-make install
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+cmake --install build
 ```
-4. Uninstall：`cat install_manifest.txt | sudo xargs rm`
+
+4. Uninstall: `cat build/install_manifest.txt | sudo xargs rm`
+
+### Use in another CMake project
+```cmake
+find_package(CppUnitLite REQUIRED)
+target_link_libraries(your_test PRIVATE CppUnitLite::CppUnitLite)
+```
 
 ## Run
-This is a unit test application based deque ：`DequeTest`，and use CppUnitLite as unit test framework.
-It include follow files:
+This repository includes a unit test example based on a deque (`DequeTest`), using CppUnitLite as the unit test framework:
 
-| filename |description |
+| filename | description |
 |---|---|
-|main.cpp|main file|
-|DequeTest.cpp|unit test file with self-define SetUp/TearDown|
-|DequeDefaultTest.cpp|unit test file with default SetUp/TearDown|
-|Deque.h/Deque.cpp|deque define & implement file|
+| main.cpp | main entry point |
+| DequeTest.cpp | unit test file with custom SetUp/TearDown |
+| DequeDefaultTest.cpp | unit test file with default SetUp/TearDown |
+| Deque.h/Deque.cpp | deque definition & implementation |
 
-[travis_image]: https://travis-ci.org/denleyhsiao/CppUnitLite.svg
-[travis_url]: https://travis-ci.org/denleyhsiao/CppUnitLite
+## License
+Released under the terms of the GNU General Public License version 2 or later. See [LICENSE](LICENSE).
 
-[codeclimate_image]: https://codeclimate.com/github/denleyhsiao/CppUnitLite/badges/issue_count.svg
-[codeclimate_url]: https://codeclimate.com/github/denleyhsiao/CppUnitLite
+[ci_image]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci.yml/badge.svg
+[ci_url]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci.yml
 
-[testcoverage_image]: https://codeclimate.com/github/denleyhsiao/CppUnitLite/badges/coverage.svg
-[testcoverage_url]: https://codeclimate.com/github/denleyhsiao/CppUnitLite
-
-[license-image]: http://img.shields.io/badge/license-MIT-blue.svg?style=flat
+[license-image]: https://img.shields.io/badge/license-GPLv2%2B-blue.svg?style=flat
 [license-url]: LICENSE

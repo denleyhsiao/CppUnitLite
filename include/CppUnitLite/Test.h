@@ -17,6 +17,7 @@
 
 
 #include "CppUnitLite/SimpleString.h"
+#include <math.h>
 #include <string.h>
 
 class TestResult;
@@ -55,7 +56,6 @@ private:
 	SimpleString group_;
 	SimpleString name_;
 	SimpleString file_;
-	SimpleString formattedName_;
 	int	lineNumber_;
 	Test *next_;
 	void (*setUp_)();
@@ -101,52 +101,67 @@ int externTestGroup##testGroup = 0;
 	extern int externTestGroup##testGroup;\
 int* p##testGroup = &externTestGroup##testGroup;
 
+bool CppUnitLiteStrCmpEqual(Test* test, TestResult& result,
+                            const char* expected, const char* actual,
+                            long lineNumber);
+
 //Check any boolean condition
 #define CHECK(condition)\
-{ result_.countCheck(); \
+do { result_.countCheck(); \
 	if (!(condition)) \
-{ result_.addFailure (Failure (this, #condition)); return; } }
+	{ result_.addFailure (Failure (this, #condition, __LINE__)); return; } \
+} while (0)
 
 
 //This check needs the equality operator, and a StringFrom(YourType) function
+#if __cplusplus >= 201103L
 #define CHECK_EQUAL(expected,actual)\
-{ result_.countCheck(); \
+do { result_.countCheck(); \
+	const auto& expectedTemp = (expected); \
+	const auto& actualTemp = (actual); \
+	if (!(expectedTemp == actualTemp)) \
+	{ result_.addFailure(EqualsFailure(this, StringFrom(expectedTemp), StringFrom(actualTemp), __LINE__)); \
+	return; } \
+} while (0)
+#else
+#define CHECK_EQUAL(expected,actual)\
+do { result_.countCheck(); \
 	if ((expected) == (actual)) ;\
-	else {result_.addFailure(EqualsFailure(this, StringFrom(expected), StringFrom(actual)));\
-	return;}\
-}
+	else { result_.addFailure(EqualsFailure(this, StringFrom(expected), StringFrom(actual), __LINE__)); \
+	return; } \
+} while (0)
+#endif
 
 //This check checks for char* string equality using strcmp.
 //This makes up for the fact that CHECK_EQUAL only compares the pointers to char*'s
 #define STRCMP_EQUAL(expected,actual)\
-{ result_.countCheck(); \
-	if (strcmp(expected, actual) != 0)\
-{ result_.addFailure(EqualsFailure(this, StringFrom(expected), StringFrom(actual)));\
-return;} }
+do { if (!CppUnitLiteStrCmpEqual(this, result_, (expected), (actual), __LINE__)) return; } while (0)
 
 
 //Check two long integers for equality
 #define LONGS_EQUAL(expected,actual)\
-{ result_.countCheck(); \
-	long actualTemp = actual; \
-	long expectedTemp = expected; \
+do { result_.countCheck(); \
+	long actualTemp = (actual); \
+	long expectedTemp = (expected); \
 	if ((expectedTemp) != (actualTemp)) \
-{ result_.addFailure (EqualsFailure(this, StringFrom(expectedTemp), \
-StringFrom(actualTemp))); return; } }
+	{ result_.addFailure (EqualsFailure(this, StringFrom(expectedTemp), \
+	StringFrom(actualTemp), __LINE__)); return; } \
+} while (0)
 
 
 //Check two doubles for equality within a tolerance threshold
 #define DOUBLES_EQUAL(expected,actual,threshold)\
-{ result_.countCheck(); \
-	double actualTemp = actual; \
-	double expectedTemp = expected; \
-	if (fabs ((expectedTemp)-(actualTemp)) > threshold) \
-{ result_.addFailure (EqualsFailure(this, \
-StringFrom((double)expectedTemp), StringFrom((double)actualTemp))); return; } }
+do { result_.countCheck(); \
+	double actualTemp = (actual); \
+	double expectedTemp = (expected); \
+	if (fabs ((expectedTemp)-(actualTemp)) > (threshold)) \
+	{ result_.addFailure (EqualsFailure(this, \
+	StringFrom((double)expectedTemp), StringFrom((double)actualTemp), __LINE__)); return; } \
+} while (0)
 
 
 //Fail if you get to this macro
 #define FAIL(text) \
-{ result_.addFailure (Failure (this,(text))); return; }
+do { result_.addFailure (Failure (this, (text), __LINE__)); return; } while (0)
 
 #endif

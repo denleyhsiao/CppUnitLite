@@ -69,14 +69,16 @@ const SimpleString& Test::getName() const
 SimpleString Test::getFormattedName() const
 {
     const char* format = "%s(%s, %s)";
-    char *stage = new char [strlen(format) - (3 * strlen("%s"))
-        + getMacroName().size()
+    SimpleString macroName = getMacroName();
+    size_t stageSize = strlen(format) - (3 * strlen("%s"))
+        + macroName.size()
 		+ group_.size ()
 		+ name_.size ()
-		+ 1];
+		+ 1;
+    char *stage = new char [stageSize];
 
-	sprintf(stage, format,
-		getMacroName().asCharString(),
+	snprintf(stage, stageSize, format,
+		macroName.asCharString(),
 		      group_.asCharString(),
 			  name_.asCharString());
 
@@ -105,4 +107,29 @@ void Test::setUp()
 void Test::tearDown()
 {
 	(*tearDown_)();
+}
+
+bool CppUnitLiteStrCmpEqual(Test* test, TestResult& result,
+                            const char* expected, const char* actual,
+                            long lineNumber)
+{
+	result.countCheck();
+	if (expected == NULL || actual == NULL)
+	{
+		if (expected != actual)
+		{
+			result.addFailure(EqualsFailure(test,
+				expected ? StringFrom(expected) : SimpleString("(null)"),
+				actual ? StringFrom(actual) : SimpleString("(null)"),
+				lineNumber));
+			return false;
+		}
+		return true;
+	}
+	if (strcmp(expected, actual) != 0)
+	{
+		result.addFailure(EqualsFailure(test, StringFrom(expected), StringFrom(actual), lineNumber));
+		return false;
+	}
+	return true;
 }

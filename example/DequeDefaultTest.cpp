@@ -85,6 +85,7 @@ TEST (DequeDefault, dont_try_suicide)
 {
 	Deque d;
 	d.push_front(1);
-	d = d;
+	Deque& self = d;
+	d = self;
 	CHECK( 1 == d.pop_front());
 }

@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu GCC (Static)
+            os: ubuntu-latest
+            cxx: g++
+            cmake_args: ""
+            cxx_flags: "-Wall -Wextra -Wpedantic"
+          - name: Ubuntu GCC (Shared)
+            os: ubuntu-latest
+            cxx: g++
+            cmake_args: "-DBUILD_SHARED_LIBS=ON"
+            cxx_flags: "-Wall -Wextra -Wpedantic"
+          - name: Ubuntu GCC (No Leak Check)
+            os: ubuntu-latest
+            cxx: g++
+            cmake_args: "-DENABLE_MEMORYLEAKWARN=OFF"
+            cxx_flags: "-Wall -Wextra -Wpedantic"
+          - name: Ubuntu Clang (C++17 + ASan/UBSan)
+            os: ubuntu-latest
+            cxx: clang++
+            cmake_args: "-DCMAKE_CXX_STANDARD=17"
+            cxx_flags: "-g -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer"
+          - name: macOS AppleClang (C++17 + ASan/UBSan)
+            os: macos-latest
+            cxx: clang++
+            cmake_args: "-DCMAKE_CXX_STANDARD=17"
+            cxx_flags: "-g -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer"
+          - name: Windows MSVC (Static)
+            os: windows-latest
+            cmake_args: ""
+            cxx_flags: ""
+          - name: Windows MSVC (Shared)
+            os: windows-latest
+            cmake_args: "-DBUILD_SHARED_LIBS=ON"
+            cxx_flags: ""
+
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        env:
+          CXX: ${{ matrix.cxx }}
+        run: |
+          if [ -n "${{ matrix.cxx_flags }}" ]; then
+            cmake -S . -B build ${{ matrix.cmake_args }} -DCMAKE_CXX_FLAGS="${{ matrix.cxx_flags }}"
+          else
+            cmake -S . -B build ${{ matrix.cmake_args }}
+          fi
+
+      - name: Build
+        shell: bash
+        run: cmake --build build --config Debug
+
+      - name: Test
+        shell: bash
+        run: ctest --test-dir build --build-config Debug --output-on-failure

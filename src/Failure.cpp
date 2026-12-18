@@ -8,32 +8,30 @@
 #include "CppUnitLite/Failure.h"
 #include "CppUnitLite/Test.h"
 
-#include <cstdio>  // for sprintf()
-#include <cstring> // for strlen()
+#include <cstdio>
 
-
-Failure::Failure(Test* test, const SimpleString& theMessage)
-: testName (test->getFormattedName())
+Failure::Failure(Test* test, const SimpleString& theMessage, long theLineNumber)
+: message (theMessage)
+, testName (test->getFormattedName())
 , fileName (test->getFile())
-, lineNumber (test->getLineNumber())
-, message (theMessage)
+, lineNumber (theLineNumber >= 0 ? theLineNumber : test->getLineNumber())
 {
 }
 
-Failure::Failure(Test* test)
-: testName (test->getFormattedName())
+Failure::Failure(Test* test, long theLineNumber)
+: message("no message")
+, testName (test->getFormattedName())
 , fileName (test->getFile())
-, lineNumber (test->getLineNumber())
-, message("no message")
+, lineNumber (theLineNumber >= 0 ? theLineNumber : test->getLineNumber())
 {
 }
 
 Failure::Failure( const Failure& other)
+: message (other.message)
+, testName (other.testName)
+, fileName (other.fileName)
+, lineNumber (other.lineNumber)
 {
-	this->testName = other.testName;
-	this->fileName = other.fileName;
-	this->lineNumber = other.lineNumber;
-	this->message = other.message;
 }
 
 void Failure::setMessage( const char* value )

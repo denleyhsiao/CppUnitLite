@@ -94,6 +94,9 @@ install(
 
 if(CPPUNITLITE_IS_TOP_LEVEL)
   include(CTest)
+  if(BUILD_TESTING)
+    add_subdirectory(tests)
+  endif()
 
   include(InstallRequiredSystemLibraries)
   set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")

@@ -88,6 +88,11 @@ SimpleString StringFrom (const char *value)
 	return SimpleString(value);
 }
 
+SimpleString StringFrom (int value)
+{
+	return StringFrom(static_cast<long>(value));
+}
+
 SimpleString StringFrom (long value)
 {
 	char buffer [DEFAULT_SIZE];

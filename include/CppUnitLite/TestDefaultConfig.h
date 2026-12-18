@@ -1,5 +1,5 @@
-#ifndef __TESTDEFAULTCONFIG_H__
-#define __TESTDEFAULTCONFIG_H__
+#ifndef TEST_DEFAULT_CONFIG_H
+#define TEST_DEFAULT_CONFIG_H
 
 extern void SetUp();
 extern void TearDown();

@@ -1,39 +1,50 @@
 [English](README.md)
 
-基于[Michael Feathers](http://c2.com/cgi/wiki?CppUnitLite)的轻量级C++测试框架 .
+基于[Michael Feathers](http://c2.com/cgi/wiki?CppUnitLite)的轻量级C++测试框架。
 
 ## 安装
-两种安装方式，都要求系统已经安装cmake工具
-### 通过brew
+两种安装方式，均要求系统已安装 CMake（>= 3.10）。
+
+### 通过 brew
 ```bash
 brew tap denleyhsiao/tap && brew install CppUnitLite
 ```
 
 ### 通过源码
-1. 下载源码：`git clone https://github.com/denleyhsiao/CppUnitLite`，进入源码目录
-2. 修改配置(可选)：`ccmake .`
-    - ENABLE_MEMORYLEAKWARN：是否打开内存泄漏检测，缺省打开
-3. 编译安装
+1. 下载源码：`git clone https://github.com/denleyhsiao/CppUnitLite && cd CppUnitLite`
+2. 配置选项（可选）：
+    - `ENABLE_MEMORYLEAKWARN`：是否打开内存泄漏检测（默认 `ON`）
+    - `BUILD_SHARED_LIBS`：是否编译为动态库（默认 `OFF`）
+    - `CPPUNITLITE_BUILD_EXAMPLES`：是否编译示例程序（顶层构建默认 `ON`）
+    - `BUILD_TESTING`：是否编译并注册 CTest 单元测试（顶层构建默认 `ON`）
+3. 编译、测试与安装：
 ```bash
-cmake .
-make
-make install
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+cmake --install build
 ```
-4. 卸载：`cat install_manifest.txt | sudo xargs rm`
+4. 卸载：`cat build/install_manifest.txt | sudo xargs rm`
+
+### 在其他 CMake 项目中使用
+```cmake
+find_package(CppUnitLite REQUIRED)
+target_link_libraries(your_test PRIVATE CppUnitLite::CppUnitLite)
+```
 
 ## 运行
-因为是单元测试框架，这里运行的是一个基于队列的单元测试程序：`DequeTest`，它包含如下文件
+项目包含基于队列的单元测试示例 `DequeTest`（位于 `example/` 目录）：
 
-| 文件名 |描述 |
+| 文件名 | 描述 |
 |---|---|
-|main.cpp|主文件|
-|DequeTest.cpp|自定义SetUp/TearDown的单元测试文件|
-|DequeDefaultTest.cpp|使用缺省SetUp/TearDown的单元测试文件|
-|Deque.h/Deque.cpp|队列的定义与实现文件|
+| main.cpp | 主文件 |
+| DequeTest.cpp | 自定义 SetUp/TearDown 的单元测试文件 |
+| DequeDefaultTest.cpp | 使用缺省 SetUp/TearDown 的单元测试文件 |
+| Deque.h/Deque.cpp | 队列的定义与实现文件 |
 
 ## 打包
-* 发布：`cpack --config CPackConfig.cmake`
-* 源码：`cpack --config CPackSourceConfig.cmake`
+* 发布：`cpack --config build/CPackConfig.cmake`
+* 源码：`cpack --config build/CPackSourceConfig.cmake`
 
 ## 对比
 各分支的特点
@@ -47,3 +58,6 @@ make install
     - 不支持SetUp/TearDown
     - 可以像boost一样直接将源码包含进项目：主要是文件少，只需src+include/CppUnitLite目录下的共8个文件，其实master也是可以这样做的
     - 没有执行进度条
+
+## 许可证
+本项目遵循 GNU General Public License version 2 or later（GPLv2+）协议发布，详见 [LICENSE](LICENSE)。

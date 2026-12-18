@@ -12,17 +12,19 @@
 
 EqualsFailure::EqualsFailure(Test* test,
                         const SimpleString& expected,
-                        const SimpleString& actual)
-: Failure(test)
+                        const SimpleString& actual,
+                        long theLineNumber)
+: Failure(test, theLineNumber)
 {
 	const char *format = "\texpected <%s>\n\tbut was  <%s>";
-
-	char *stage = new char [strlen(format) - (2 * strlen("%s"))
+	size_t stageSize = strlen(format) - (2 * strlen("%s"))
 					+ expected.size ()
 					+ actual.size ()
-					+ 1];
+					+ 1;
 
-	sprintf(stage, format,
+	char *stage = new char [stageSize];
+
+	snprintf(stage, stageSize, format,
 		expected.asCharString(),
 		actual.asCharString());
 

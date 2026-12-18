@@ -27,7 +27,8 @@ class EqualsFailure : public Failure
 public:
     EqualsFailure(Test*,
                     const SimpleString& expected,
-                    const SimpleString& actual);
+                    const SimpleString& actual,
+                    long theLineNumber = -1);
 
 protected:
     virtual void printSpecifics() const;
