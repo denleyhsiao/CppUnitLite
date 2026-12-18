@@ -39,6 +39,25 @@ find_package(CppUnitLite REQUIRED)
 target_link_libraries(your_test PRIVATE CppUnitLite::CppUnitLite)
 ```
 
+### By Docker
+Build and run tests inside Docker (multi-stage build runs `ctest` automatically):
+```bash
+docker build -t cppunitlite .
+docker run --rm cppunitlite
+```
+
+Build with shared library or custom options:
+```bash
+docker build --build-arg BUILD_SHARED_LIBS=ON -t cppunitlite:shared .
+docker run --rm cppunitlite:shared
+```
+
+Build a development container with `CppUnitLite` pre-installed in `/usr/local`:
+```bash
+docker build --target dev -t cppunitlite:dev .
+docker run --rm -it -v "$PWD:/workspace" cppunitlite:dev
+```
+
 ## Run
 This repository includes a unit test example based on a deque (`DequeTest`), using CppUnitLite as the unit test framework:
 

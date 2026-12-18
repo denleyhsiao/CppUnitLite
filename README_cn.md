@@ -32,6 +32,25 @@ find_package(CppUnitLite REQUIRED)
 target_link_libraries(your_test PRIVATE CppUnitLite::CppUnitLite)
 ```
 
+### 通过 Docker
+构建镜像并运行示例测试（构建阶段会自动执行全部 `ctest` 用例）：
+```bash
+docker build -t cppunitlite .
+docker run --rm cppunitlite
+```
+
+使用动态库等自定义构建参数：
+```bash
+docker build --build-arg BUILD_SHARED_LIBS=ON -t cppunitlite:shared .
+docker run --rm cppunitlite:shared
+```
+
+构建预装了 `CppUnitLite`（位于 `/usr/local`）和编译工具链的开发环境镜像：
+```bash
+docker build --target dev -t cppunitlite:dev .
+docker run --rm -it -v "$PWD:/workspace" cppunitlite:dev
+```
+
 ## 运行
 项目包含基于队列的单元测试示例 `DequeTest`（位于 `example/` 目录）：
 

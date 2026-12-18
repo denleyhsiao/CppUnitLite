@@ -93,22 +93,16 @@ bool MemoryLeakWarning::UsageIsNotBallanced()
     snprintf(message, sizeof(message), "No leaks but some arrays were deleted without []\n");
   else
     {
-      int nchars = 0;
-      message[0] = '\0';
-      if (blockUsageCheckPoint != allocatedBlocks)
-        nchars = snprintf(message, sizeof(message), "this test leaks %d blocks",
-                          allocatedBlocks - blockUsageCheckPoint);
-
-      if (arrayUsageCheckPoint != allocatedArrays)
-        {
-          if (nchars > 0 && static_cast<size_t>(nchars) < sizeof(message))
-            snprintf(message + nchars, sizeof(message) - static_cast<size_t>(nchars),
-                     "; this test leaks %d arrays",
-                     allocatedArrays - arrayUsageCheckPoint);
-          else if (nchars == 0)
-            snprintf(message, sizeof(message), "this test leaks %d arrays",
-                     allocatedArrays - arrayUsageCheckPoint);
-        }
+      if (blockBalance != 0 && arrayBalance != 0)
+        snprintf(message, sizeof(message),
+                 "this test leaks %d blocks; this test leaks %d arrays",
+                 blockBalance, arrayBalance);
+      else if (blockBalance != 0)
+        snprintf(message, sizeof(message),
+                 "this test leaks %d blocks", blockBalance);
+      else
+        snprintf(message, sizeof(message),
+                 "this test leaks %d arrays", arrayBalance);
     }
 
   return true;

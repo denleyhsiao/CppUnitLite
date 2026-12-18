@@ -70,3 +70,22 @@ jobs:
       - name: Test
         shell: bash
         run: ctest --test-dir build --build-config Debug --output-on-failure
+
+  docker:
+    name: Docker Build & Run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and run static image
+        run: |
+          docker build -t cppunitlite:test .
+          docker run --rm cppunitlite:test
+
+      - name: Build and run shared image
+        run: |
+          docker build --build-arg BUILD_SHARED_LIBS=ON -t cppunitlite:shared-test .
+          docker run --rm cppunitlite:shared-test
+
+      - name: Build dev image
+        run: docker build --target dev -t cppunitlite:dev-test .

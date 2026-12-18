@@ -1,0 +1,10 @@
+.git
+.github
+.gitignore
+.DS_Store
+build
+lib
+bin
+*.md
+Dockerfile
+.dockerignore
