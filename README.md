@@ -75,11 +75,15 @@ This repository includes a unit test example based on a deque (`DequeTest`), usi
 | DequeDefaultTest.cpp | unit test file with default SetUp/TearDown |
 | Deque.h/Deque.cpp | deque definition & implementation |
 
-## Release
+## Release & Prebuilt Downloads
+Prebuilt static and shared archives for **both `master` (no-STL) and `light` (minimal STL)** are available on the [GitHub Releases](https://github.com/denleyhsiao/CppUnitLite/releases) page (and latest branch snapshots in [GitHub Actions Artifacts](https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci-release.yml)):
+- Standard (`master`): `CppUnitLite-<tag>-<os>-<arch>-{static,shared}.{tar.gz,zip}`
+- Light (`light`): `CppUnitLite-<tag>-light-<os>-<arch>-{static,shared}.{tar.gz,zip}`
+
 Pushing a version tag matching `v*` (for example `v0.2.0`) automatically triggers [.github/workflows/ci-release.yml](.github/workflows/ci-release.yml), which:
-- Builds, tests (`ctest`), and packages static & shared release archives for Linux, macOS, and Windows (plus `SHA256SUMS.txt`).
+- Builds, tests (`ctest`), and packages static & shared release archives for **both `master` and `light`** across Linux, macOS, and Windows (plus `SHA256SUMS.txt`).
 - Generates release notes from [CHANGELOG.md](CHANGELOG.md) and commit history since the previous tag via [scripts/generate-changelog.sh](scripts/generate-changelog.sh).
-- Publishes the changelog and prebuilt artifacts to the GitHub Releases page.
+- Publishes the changelog and all prebuilt artifacts to the GitHub Releases page.
 
 Preview changelog locally before tagging:
 ```bash

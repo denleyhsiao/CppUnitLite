@@ -76,11 +76,15 @@ docker run --rm -it -v "$PWD:/workspace" cppunitlite:dev
 * 发布：`cpack --config build/CPackConfig.cmake`
 * 源码：`cpack --config build/CPackSourceConfig.cmake`
 
-## 发布（Tag 与自动构建）
+## 发布与预编译下载（Tag 与自动构建）
+在 [GitHub Releases](https://github.com/denleyhsiao/CppUnitLite/releases) 下载页面同时提供 **`master`（标准无 STL 版）** 与 **`light`（极简 STL 版）** 的多平台静态/动态库安装包（日常最新构建也可在 [GitHub Actions Artifacts](https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci-release.yml) 下载）：
+- 标准版（`master`）：`CppUnitLite-<tag>-<os>-<arch>-{static,shared}.{tar.gz,zip}`
+- 极简版（`light`）：`CppUnitLite-<tag>-light-<os>-<arch>-{static,shared}.{tar.gz,zip}`
+
 推送 `v*` 格式的标签（如 `v0.2.0`）会自动触发 [.github/workflows/ci-release.yml](.github/workflows/ci-release.yml)：
-- 自动在 Linux、macOS、Windows 上编译并通过 `ctest` 验证静态库与动态库产物，生成安装包及 `SHA256SUMS.txt`。
+- 自动在 Linux、macOS、Windows 上同时编译并通过 `ctest` 验证 **`master` 与 `light`** 两个分支的静态库与动态库产物，生成安装包及 `SHA256SUMS.txt`。
 - 自动通过 [scripts/generate-changelog.sh](scripts/generate-changelog.sh) 提取 [CHANGELOG.md](CHANGELOG.md) 对应版本说明及自上一标签以来的提交记录。
-- 自动在 GitHub Releases 下载页面创建发布、展示 ChangeLog 并上传各平台构建产物。
+- 自动在 GitHub Releases 下载页面创建发布、展示 ChangeLog 并上传全部构建产物。
 
 打标签前可在本地预览 ChangeLog：
 ```bash

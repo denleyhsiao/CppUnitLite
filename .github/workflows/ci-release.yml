@@ -24,11 +24,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build & Test (Linux CI Matrix)
+      - name: Checkout light branch (for Release)
+        if: startsWith(github.ref, 'refs/tags/v') && !endsWith(github.ref, '-light')
+        uses: actions/checkout@v4
+        with:
+          ref: light
+          path: light-src
+
+      - name: Build, Test & Package CI Artifacts (Linux)
         if: "!startsWith(github.ref, 'refs/tags/v')"
         shell: bash
         run: |
           set -euo pipefail
+          case "$(uname -m)" in
+            x86_64|amd64) ARCH="x64" ;;
+            aarch64|arm64) ARCH="arm64" ;;
+            *) ARCH="$(uname -m)" ;;
+          esac
+
           run_cfg() {
             local dir="$1"
             local cxx="$2"
@@ -39,12 +52,27 @@ jobs:
             ctest --test-dir "${dir}" --output-on-failure --timeout 30
           }
 
-          run_cfg build-gcc-static g++ "-Wall -Wextra -Wpedantic -Werror"
-          run_cfg build-gcc-shared g++ "-Wall -Wextra -Wpedantic -Werror" -DBUILD_SHARED_LIBS=ON
+          run_cfg build-gcc-static g++ "-Wall -Wextra -Wpedantic -Werror" -DCMAKE_BUILD_TYPE=Release
+          run_cfg build-gcc-shared g++ "-Wall -Wextra -Wpedantic -Werror" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON
           run_cfg build-gcc-noleak g++ "-Wall -Wextra -Wpedantic -Werror" -DENABLE_MEMORYLEAKWARN=OFF
           run_cfg build-clang-asan clang++ "-g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_CXX_STANDARD=17
 
-      - name: Build, Test & Package Release Artifacts
+          mkdir -p dist
+          cpack --config build-gcc-static/CPackConfig.cmake -G TGZ -B dist -D "CPACK_PACKAGE_FILE_NAME=CppUnitLite-master-linux-${ARCH}-static"
+          cpack --config build-gcc-shared/CPackConfig.cmake -G TGZ -B dist -D "CPACK_PACKAGE_FILE_NAME=CppUnitLite-master-linux-${ARCH}-shared"
+          rm -rf dist/_CPack_Packages
+          ls -lh dist
+
+      - name: Upload CI Build Artifacts
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: CppUnitLite-master-linux
+          path: dist/*.tar.gz
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Build, Test & Package Release Artifacts (master & light)
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: |
@@ -57,22 +85,32 @@ jobs:
           esac
 
           mkdir -p dist
-          for LINKAGE in static shared; do
-            SHARED_FLAG=$([ "${LINKAGE}" = "shared" ] && echo "ON" || echo "OFF")
-            BUILD_DIR="build-${LINKAGE}"
+          package_variant() {
+            local src_dir="$1"
+            local suffix="$2"
+            for LINKAGE in static shared; do
+              local shared_flag
+              shared_flag=$([ "${LINKAGE}" = "shared" ] && echo "ON" || echo "OFF")
+              local build_dir="build-${suffix:-master}-${LINKAGE}"
 
-            cmake -S . -B "${BUILD_DIR}" \
-              -DCMAKE_BUILD_TYPE=Release \
-              -DBUILD_SHARED_LIBS="${SHARED_FLAG}" \
-              -DCMAKE_CXX_FLAGS="-Wall -Wextra -Wpedantic -Werror"
-            cmake --build "${BUILD_DIR}" --parallel
-            ctest --test-dir "${BUILD_DIR}" --output-on-failure --timeout 30
+              cmake -S "${src_dir}" -B "${build_dir}" \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DBUILD_SHARED_LIBS="${shared_flag}" \
+                -DCMAKE_CXX_FLAGS="-Wall -Wextra -Wpedantic -Werror"
+              cmake --build "${build_dir}" --parallel
+              ctest --test-dir "${build_dir}" --output-on-failure --timeout 30
 
-            cpack --config "${BUILD_DIR}/CPackConfig.cmake" \
-              -G TGZ \
-              -B dist \
-              -D "CPACK_PACKAGE_FILE_NAME=CppUnitLite-${TAG}-linux-${ARCH}-${LINKAGE}"
-          done
+              cpack --config "${build_dir}/CPackConfig.cmake" \
+                -G TGZ \
+                -B dist \
+                -D "CPACK_PACKAGE_FILE_NAME=CppUnitLite-${TAG}${suffix}-linux-${ARCH}-${LINKAGE}"
+            done
+          }
+
+          package_variant "." ""
+          if [ -d "light-src" ]; then
+            package_variant "light-src" "-light"
+          fi
 
           rm -rf dist/_CPack_Packages
           ls -lh dist
@@ -94,6 +132,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Checkout light branch (for Release)
+        if: startsWith(github.ref, 'refs/tags/v') && !endsWith(github.ref, '-light')
+        uses: actions/checkout@v4
+        with:
+          ref: light
+          path: light-src
+
       - name: Build & Test (macOS CI)
         if: "!startsWith(github.ref, 'refs/tags/v')"
         shell: bash
@@ -105,7 +150,7 @@ jobs:
           cmake --build build --parallel
           ctest --test-dir build --output-on-failure --timeout 30
 
-      - name: Build, Test & Package Release Artifacts
+      - name: Build, Test & Package Release Artifacts (master & light)
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: |
@@ -118,22 +163,32 @@ jobs:
           esac
 
           mkdir -p dist
-          for LINKAGE in static shared; do
-            SHARED_FLAG=$([ "${LINKAGE}" = "shared" ] && echo "ON" || echo "OFF")
-            BUILD_DIR="build-${LINKAGE}"
+          package_variant() {
+            local src_dir="$1"
+            local suffix="$2"
+            for LINKAGE in static shared; do
+              local shared_flag
+              shared_flag=$([ "${LINKAGE}" = "shared" ] && echo "ON" || echo "OFF")
+              local build_dir="build-${suffix:-master}-${LINKAGE}"
 
-            cmake -S . -B "${BUILD_DIR}" \
-              -DCMAKE_BUILD_TYPE=Release \
-              -DBUILD_SHARED_LIBS="${SHARED_FLAG}" \
-              -DCMAKE_CXX_FLAGS="-Wall -Wextra -Wpedantic -Werror"
-            cmake --build "${BUILD_DIR}" --parallel
-            ctest --test-dir "${BUILD_DIR}" --output-on-failure --timeout 30
+              cmake -S "${src_dir}" -B "${build_dir}" \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DBUILD_SHARED_LIBS="${shared_flag}" \
+                -DCMAKE_CXX_FLAGS="-Wall -Wextra -Wpedantic -Werror"
+              cmake --build "${build_dir}" --parallel
+              ctest --test-dir "${build_dir}" --output-on-failure --timeout 30
 
-            cpack --config "${BUILD_DIR}/CPackConfig.cmake" \
-              -G TGZ \
-              -B dist \
-              -D "CPACK_PACKAGE_FILE_NAME=CppUnitLite-${TAG}-macos-${ARCH}-${LINKAGE}"
-          done
+              cpack --config "${build_dir}/CPackConfig.cmake" \
+                -G TGZ \
+                -B dist \
+                -D "CPACK_PACKAGE_FILE_NAME=CppUnitLite-${TAG}${suffix}-macos-${ARCH}-${LINKAGE}"
+            done
+          }
+
+          package_variant "." ""
+          if [ -d "light-src" ]; then
+            package_variant "light-src" "-light"
+          fi
 
           rm -rf dist/_CPack_Packages
           ls -lh dist
@@ -155,6 +210,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Checkout light branch (for Release)
+        if: startsWith(github.ref, 'refs/tags/v') && !endsWith(github.ref, '-light')
+        uses: actions/checkout@v4
+        with:
+          ref: light
+          path: light-src
+
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
@@ -170,30 +232,40 @@ jobs:
             ctest --test-dir "${BUILD_DIR}" --output-on-failure --timeout 30
           done
 
-      - name: Build, Test & Package Release Artifacts
+      - name: Build, Test & Package Release Artifacts (master & light)
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: |
           set -euo pipefail
           TAG="${GITHUB_REF_NAME}"
           mkdir -p dist
-          for LINKAGE in static shared; do
-            SHARED_FLAG=$([ "${LINKAGE}" = "shared" ] && echo "ON" || echo "OFF")
-            BUILD_DIR="build-${LINKAGE}"
+          package_variant() {
+            local src_dir="$1"
+            local suffix="$2"
+            for LINKAGE in static shared; do
+              local shared_flag
+              shared_flag=$([ "${LINKAGE}" = "shared" ] && echo "ON" || echo "OFF")
+              local build_dir="build-${suffix:-master}-${LINKAGE}"
 
-            cmake -S . -B "${BUILD_DIR}" \
-              -G Ninja \
-              -DCMAKE_CXX_COMPILER=cl \
-              -DCMAKE_BUILD_TYPE=Release \
-              -DBUILD_SHARED_LIBS="${SHARED_FLAG}"
-            cmake --build "${BUILD_DIR}" --parallel
-            ctest --test-dir "${BUILD_DIR}" --output-on-failure --timeout 30
+              cmake -S "${src_dir}" -B "${build_dir}" \
+                -G Ninja \
+                -DCMAKE_CXX_COMPILER=cl \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DBUILD_SHARED_LIBS="${shared_flag}"
+              cmake --build "${build_dir}" --parallel
+              ctest --test-dir "${build_dir}" --output-on-failure --timeout 30
 
-            cpack --config "${BUILD_DIR}/CPackConfig.cmake" \
-              -G ZIP \
-              -B dist \
-              -D "CPACK_PACKAGE_FILE_NAME=CppUnitLite-${TAG}-windows-x64-${LINKAGE}"
-          done
+              cpack --config "${build_dir}/CPackConfig.cmake" \
+                -G ZIP \
+                -B dist \
+                -D "CPACK_PACKAGE_FILE_NAME=CppUnitLite-${TAG}${suffix}-windows-x64-${LINKAGE}"
+            done
+          }
+
+          package_variant "." ""
+          if [ -d "light-src" ]; then
+            package_variant "light-src" "-light"
+          fi
 
           rm -rf dist/_CPack_Packages
           ls -lh dist
@@ -262,6 +334,15 @@ jobs:
         run: |
           set -euo pipefail
           ./scripts/generate-changelog.sh "${GITHUB_REF_NAME}" > release-notes.md
+          if ls dist/*-light-* >/dev/null 2>&1; then
+            cat << 'EOF' >> release-notes.md
+
+          ### Prebuilt Packages
+          - **Standard (`master`, no STL)**: `CppUnitLite-<tag>-<os>-<arch>-{static,shared}.{tar.gz,zip}`
+          - **Light (`light`, minimal 8-file STL)**: `CppUnitLite-<tag>-light-<os>-<arch>-{static,shared}.{tar.gz,zip}`
+          - **Checksums**: `SHA256SUMS.txt`
+          EOF
+          fi
           cat release-notes.md
 
       - name: Publish GitHub Release
