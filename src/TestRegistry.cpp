@@ -4,11 +4,14 @@
 //
 
 
+#include "CppUnitLiteConfig.h"
 #include "CppUnitLite/Test.h"
 #include "CppUnitLite/TestResult.h"
 #include "CppUnitLite/TestRegistry.h"
 #include "CppUnitLite/Failure.h"
+#ifdef ENABLE_MEMORYLEAKWARN
 #include "CppUnitLite/MemoryLeakWarning.h"
+#endif
 #include <stdio.h>
 
 TestRegistry::TestRegistry()
@@ -55,16 +58,20 @@ void TestRegistry::run (TestResult& result)
 		if (testShouldRun(test, result) )
 		{
 			print(test);
+#ifdef ENABLE_MEMORYLEAKWARN
 			MemoryLeakWarning::CheckPointUsage();
+#endif
 			test->setUp();
 			test->run(result);
 			result.countRun();
 			test->tearDown();
 
+#ifdef ENABLE_MEMORYLEAKWARN
 			if (MemoryLeakWarning::UsageIsNotBallanced())
 			{
 				result.addFailure(Failure(test, MemoryLeakWarning::Message()));
 			}
+#endif
 		}
 	}
 

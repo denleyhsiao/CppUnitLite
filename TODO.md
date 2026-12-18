@@ -1,3 +1,1 @@
 - 增加DEBUG与RELEASE的配置项
-- [cmake](cmake/util.cmake)中是否存在`SYMBIAN`变量：好象没有
-- [StarterMemoryLeakWarning](src/StarterMemoryLeakWarning.cpp)是支持什么平台呢？
