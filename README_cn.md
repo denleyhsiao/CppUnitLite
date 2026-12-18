@@ -1,6 +1,7 @@
 # CppUnitLite
 
-[![CI & Release][ci_image]][ci_url]
+[![CI & Release (master)][ci_image]][ci_url]
+[![CI & Release (light)][ci_light_image]][ci_light_url]
 [![Release][release_image]][release_url]
 [![Downloads][downloads_image]][release_url]
 [![Platforms][platform_image]][ci_url]
@@ -93,24 +94,36 @@ git tag -a v0.2.0 -m "Release v0.2.0"
 git push origin v0.2.0
 ```
 
-## 对比
-各分支的特点
-* master
-    - 不依赖于STL，通过SimpleString重写了string
-    - 支持自定义SetUp/TearDown，也有缺省的支持
-    - 有内存泄漏检测
-    - 支持命令行参数
-* light
-    - 依赖于STL的string
-    - 不支持SetUp/TearDown
-    - 可以像boost一样直接将源码包含进项目：主要是文件少，只需src+include/CppUnitLite目录下的共8个文件，其实master也是可以这样做的
-    - 没有执行进度条
+## 分支说明（`master` vs `light`）
+本仓库同时维护两个功能定位不同的分支，可按项目需求选用：
+
+| 特性 | [`master`](https://github.com/denleyhsiao/CppUnitLite/tree/master)（标准版） | [`light`](https://github.com/denleyhsiao/CppUnitLite/tree/light)（极简版） |
+|---|---|---|
+| STL 依赖 | 无（内置 `SimpleString`） | 依赖 STL（`std::string`、`std::vector`、`std::ostringstream`） |
+| 核心文件数 | 完整框架（`src/` + `include/CppUnitLite/`） | 仅 **8 个核心文件**（3 个 `.cpp` + 5 个 `.h`），极易直接嵌入项目 |
+| `SetUp` / `TearDown` | 支持自定义与缺省实现 | 不包含 |
+| 内存泄漏检测 | 支持（`ENABLE_MEMORYLEAKWARN` 开关） | 不包含 |
+| 命令行参数（`-v`、`-r`、过滤） | 支持（`CommandLineTestRunner`） | 不包含（直接调用 `TestRegistry::runAllTests`） |
+| 断言宏 | `CHECK`、`CHECK_EQUAL`、`STRCMP_EQUAL`、`LONGS_EQUAL`、`DOUBLES_EQUAL`、`FAIL`、`IGNORE_TEST` | `CHECK`、`CHECK_LONGS_EQUAL`、`CHECK_DOUBLES_EQUAL` |
+| 执行进度输出 | 支持点状进度与详细模式 | 仅输出汇总结果 |
+| 开源协议 | GPLv2+ | MIT |
+| 适用场景 | 无 STL / 嵌入式环境，或需要完整测试能力 | 轻量项目，或希望直接拷贝 8 个源码文件集成 |
+
+使用 `light` 分支：
+```bash
+git clone -b light https://github.com/denleyhsiao/CppUnitLite && cd CppUnitLite
+cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure
+```
+也可直接在 [GitHub Releases](https://github.com/denleyhsiao/CppUnitLite/releases) 下载预编译的 `CppUnitLite-<tag>-light-*` 安装包。
 
 ## 许可证
 本项目遵循 GNU General Public License version 2 or later（GPLv2+）协议发布，详见 [LICENSE](LICENSE)。
 
 [ci_image]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci-release.yml/badge.svg?branch=master
 [ci_url]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci-release.yml
+
+[ci_light_image]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci-release.yml/badge.svg?branch=light
+[ci_light_url]: https://github.com/denleyhsiao/CppUnitLite/tree/light
 
 [release_image]: https://img.shields.io/github/v/release/denleyhsiao/CppUnitLite?style=flat&logo=github
 [release_url]: https://github.com/denleyhsiao/CppUnitLite/releases

@@ -1,6 +1,7 @@
 # CppUnitLite
 
-[![CI & Release][ci_image]][ci_url]
+[![CI & Release (master)][ci_image]][ci_url]
+[![CI & Release (light)][ci_light_image]][ci_light_url]
 [![Release][release_image]][release_url]
 [![Downloads][downloads_image]][release_url]
 [![Platforms][platform_image]][ci_url]
@@ -92,11 +93,36 @@ git tag -a v0.2.0 -m "Release v0.2.0"
 git push origin v0.2.0
 ```
 
+## Branches (`master` vs `light`)
+This repository maintains two branches for different integration needs:
+
+| Feature | [`master`](https://github.com/denleyhsiao/CppUnitLite/tree/master) (Standard) | [`light`](https://github.com/denleyhsiao/CppUnitLite/tree/light) (Minimal) |
+|---|---|---|
+| STL Dependency | None (custom `SimpleString`) | STL (`std::string`, `std::vector`, `std::ostringstream`) |
+| Core Source Files | `src/` + `include/CppUnitLite/` (full framework) | Only **8 files** (3 `.cpp` + 5 `.h`), easy to embed directly |
+| `SetUp` / `TearDown` | Custom and default supported | Not included |
+| Memory Leak Check | Supported (`ENABLE_MEMORYLEAKWARN`) | Not included |
+| CLI Runner (`-v`, `-r`, filter) | Supported (`CommandLineTestRunner`) | Not included (use `TestRegistry::runAllTests`) |
+| Assertion Macros | `CHECK`, `CHECK_EQUAL`, `STRCMP_EQUAL`, `LONGS_EQUAL`, `DOUBLES_EQUAL`, `FAIL`, `IGNORE_TEST` | `CHECK`, `CHECK_LONGS_EQUAL`, `CHECK_DOUBLES_EQUAL` |
+| Progress Indicator | Dot / verbose output | Summary output only |
+| License | GPLv2+ | MIT |
+| Best For | Embedded / no-STL projects or full-featured unit testing | Minimal projects or dropping 8 source files straight into a repo |
+
+To use the `light` branch:
+```bash
+git clone -b light https://github.com/denleyhsiao/CppUnitLite && cd CppUnitLite
+cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure
+```
+Or download prebuilt `CppUnitLite-<tag>-light-*` archives directly from [GitHub Releases](https://github.com/denleyhsiao/CppUnitLite/releases).
+
 ## License
 Released under the terms of the GNU General Public License version 2 or later. See [LICENSE](LICENSE).
 
 [ci_image]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci-release.yml/badge.svg?branch=master
 [ci_url]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci-release.yml
+
+[ci_light_image]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci-release.yml/badge.svg?branch=light
+[ci_light_url]: https://github.com/denleyhsiao/CppUnitLite/tree/light
 
 [release_image]: https://img.shields.io/github/v/release/denleyhsiao/CppUnitLite?style=flat&logo=github
 [release_url]: https://github.com/denleyhsiao/CppUnitLite/releases
