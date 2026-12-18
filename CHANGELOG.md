@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
 ### Added
 - Multi-stage `Dockerfile` (`toolchain`, `builder`, `dev`, `runtime`) and `.dockerignore`.
 - Framework unit test suite (`tests/`) covering `SimpleString`, assertion macros, failure behavior, and CLI runner options, integrated with `CTest`.
