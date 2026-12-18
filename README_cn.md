@@ -1,3 +1,14 @@
+# CppUnitLite
+
+[![CI & Release][ci_image]][ci_url]
+[![Release][release_image]][release_url]
+[![Downloads][downloads_image]][release_url]
+[![Platforms][platform_image]][ci_url]
+[![CMake][cmake_image]][cmake_url]
+[![C++][cpp_image]][repo_url]
+[![Docker][docker_image]][docker_url]
+[![GPLv2+ License][license_image]][license_url]
+
 [English](README.md)
 
 基于[Michael Feathers](http://c2.com/cgi/wiki?CppUnitLite)的轻量级C++测试框架。
@@ -93,3 +104,25 @@ git push origin v0.2.0
 
 ## 许可证
 本项目遵循 GNU General Public License version 2 or later（GPLv2+）协议发布，详见 [LICENSE](LICENSE)。
+
+[ci_image]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci.yml/badge.svg?branch=master
+[ci_url]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci.yml
+
+[release_image]: https://img.shields.io/github/v/release/denleyhsiao/CppUnitLite?style=flat&logo=github
+[release_url]: https://github.com/denleyhsiao/CppUnitLite/releases
+
+[downloads_image]: https://img.shields.io/github/downloads/denleyhsiao/CppUnitLite/total?style=flat
+
+[platform_image]: https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey?style=flat
+
+[cmake_image]: https://img.shields.io/badge/CMake-%3E%3D%203.10-064F8C?style=flat&logo=cmake&logoColor=white
+[cmake_url]: CMakeLists.txt
+
+[cpp_image]: https://img.shields.io/badge/C%2B%2B-98%20%7C%2011%20%7C%2014%20%7C%2017-00599C?style=flat&logo=cplusplus&logoColor=white
+[repo_url]: https://github.com/denleyhsiao/CppUnitLite
+
+[docker_image]: https://img.shields.io/badge/Docker-ready-2496ED?style=flat&logo=docker&logoColor=white
+[docker_url]: Dockerfile
+
+[license_image]: https://img.shields.io/badge/license-GPLv2%2B-blue?style=flat
+[license_url]: LICENSE
