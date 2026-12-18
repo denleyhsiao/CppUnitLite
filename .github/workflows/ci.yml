@@ -1,50 +1,37 @@
-name: CI
+name: CI & Release
 
 on:
   push:
     branches: [ master, main ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ master, main ]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/tags/') || github.event_name == 'pull_request' }}
+
 jobs:
-  build-and-test:
+  build:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: Ubuntu GCC (Static)
+          - name: Linux
             os: ubuntu-latest
-            cxx: g++
-            cmake_args: ""
-            cxx_flags: "-Wall -Wextra -Wpedantic"
-          - name: Ubuntu GCC (Shared)
-            os: ubuntu-latest
-            cxx: g++
-            cmake_args: "-DBUILD_SHARED_LIBS=ON"
-            cxx_flags: "-Wall -Wextra -Wpedantic"
-          - name: Ubuntu GCC (No Leak Check)
-            os: ubuntu-latest
-            cxx: g++
-            cmake_args: "-DENABLE_MEMORYLEAKWARN=OFF"
-            cxx_flags: "-Wall -Wextra -Wpedantic"
-          - name: Ubuntu Clang (C++17 + ASan/UBSan)
-            os: ubuntu-latest
-            cxx: clang++
-            cmake_args: "-DCMAKE_CXX_STANDARD=17"
-            cxx_flags: "-g -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer"
-          - name: macOS AppleClang (C++17 + ASan/UBSan)
+            platform: linux
+            generator: TGZ
+          - name: macOS
             os: macos-latest
-            cxx: clang++
-            cmake_args: "-DCMAKE_CXX_STANDARD=17"
-            cxx_flags: "-g -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer"
-          - name: Windows MSVC (Static)
+            platform: macos
+            generator: TGZ
+          - name: Windows
             os: windows-latest
-            cmake_args: ""
-            cxx_flags: ""
-          - name: Windows MSVC (Shared)
-            os: windows-latest
-            cmake_args: "-DBUILD_SHARED_LIBS=ON"
-            cxx_flags: ""
+            platform: windows
+            generator: ZIP
 
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
@@ -52,40 +39,180 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure
+      - name: Setup MSVC (Windows)
+        if: matrix.platform == 'windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Build & Test (Linux CI Matrix)
+        if: matrix.platform == 'linux' && !startsWith(github.ref, 'refs/tags/v')
         shell: bash
-        env:
-          CXX: ${{ matrix.cxx }}
         run: |
-          if [ -n "${{ matrix.cxx_flags }}" ]; then
-            cmake -S . -B build ${{ matrix.cmake_args }} -DCMAKE_CXX_FLAGS="${{ matrix.cxx_flags }}"
+          set -euo pipefail
+          run_cfg() {
+            local dir="$1"
+            local cxx="$2"
+            local flags="$3"
+            shift 3
+            CXX="${cxx}" cmake -S . -B "${dir}" "$@" -DCMAKE_CXX_FLAGS="${flags}"
+            cmake --build "${dir}" --parallel
+            ctest --test-dir "${dir}" --output-on-failure
+          }
+
+          run_cfg build-gcc-static g++ "-Wall -Wextra -Wpedantic -Werror"
+          run_cfg build-gcc-shared g++ "-Wall -Wextra -Wpedantic -Werror" -DBUILD_SHARED_LIBS=ON
+          run_cfg build-gcc-noleak g++ "-Wall -Wextra -Wpedantic -Werror" -DENABLE_MEMORYLEAKWARN=OFF
+          run_cfg build-clang-asan clang++ "-g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_CXX_STANDARD=17
+
+      - name: Build & Test (macOS CI)
+        if: matrix.platform == 'macos' && !startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S . -B build \
+            -DCMAKE_CXX_STANDARD=17 \
+            -DCMAKE_CXX_FLAGS="-g -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+
+      - name: Build & Test (Windows CI)
+        if: matrix.platform == 'windows' && !startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          set -euo pipefail
+          for SHARED_FLAG in OFF ON; do
+            BUILD_DIR="build-${SHARED_FLAG}"
+            cmake -S . -B "${BUILD_DIR}" -G Ninja -DCMAKE_CXX_COMPILER=cl -DCMAKE_BUILD_TYPE=Debug -DBUILD_SHARED_LIBS="${SHARED_FLAG}"
+            cmake --build "${BUILD_DIR}" --parallel
+            ctest --test-dir "${BUILD_DIR}" --output-on-failure
+          done
+
+      - name: Build, Test & Package Release Artifacts
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          case "$(uname -m)" in
+            x86_64|amd64) ARCH="x64" ;;
+            aarch64|arm64) ARCH="arm64" ;;
+            *) ARCH="$(uname -m)" ;;
+          esac
+
+          EXTRA_ARGS=()
+          if [ "${{ matrix.platform }}" = "windows" ]; then
+            EXTRA_ARGS+=(-G Ninja -DCMAKE_CXX_COMPILER=cl)
           else
-            cmake -S . -B build ${{ matrix.cmake_args }}
+            EXTRA_ARGS+=(-DCMAKE_CXX_FLAGS="-Wall -Wextra -Wpedantic -Werror")
           fi
 
-      - name: Build
-        shell: bash
-        run: cmake --build build --config Debug
+          mkdir -p dist
+          for LINKAGE in static shared; do
+            SHARED_FLAG=$([ "${LINKAGE}" = "shared" ] && echo "ON" || echo "OFF")
+            BUILD_DIR="build-${LINKAGE}"
 
-      - name: Test
-        shell: bash
-        run: ctest --test-dir build --build-config Debug --output-on-failure
+            cmake -S . -B "${BUILD_DIR}" \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DBUILD_SHARED_LIBS="${SHARED_FLAG}" \
+              "${EXTRA_ARGS[@]}"
+            cmake --build "${BUILD_DIR}" --parallel
+            ctest --test-dir "${BUILD_DIR}" --output-on-failure
+
+            cpack --config "${BUILD_DIR}/CPackConfig.cmake" \
+              -G "${{ matrix.generator }}" \
+              -B dist \
+              -D "CPACK_PACKAGE_FILE_NAME=CppUnitLite-${TAG}-${{ matrix.platform }}-${ARCH}-${LINKAGE}"
+          done
+
+          rm -rf dist/_CPack_Packages
+          ls -lh dist
+
+      - name: Upload Release Artifacts
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+          if-no-files-found: error
 
   docker:
-    name: Docker Build & Run
+    name: Docker
+    if: "!startsWith(github.ref, 'refs/tags/v')"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build and run static image
-        run: |
-          docker build -t cppunitlite:test .
-          docker run --rm cppunitlite:test
+      - uses: docker/setup-buildx-action@v3
 
-      - name: Build and run shared image
-        run: |
-          docker build --build-arg BUILD_SHARED_LIBS=ON -t cppunitlite:shared-test .
-          docker run --rm cppunitlite:shared-test
+      - name: Build & Cache Runtime Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: cppunitlite:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
-      - name: Build dev image
-        run: docker build --target dev -t cppunitlite:dev-test .
+      - name: Run Container Smoke Test
+        run: docker run --rm cppunitlite:ci
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download All Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate Checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum *.tar.gz *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Generate Release Notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/generate-changelog.sh "${GITHUB_REF_NAME}" > release-notes.md
+          cat release-notes.md
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          PRERELEASE_ARGS=()
+          if [[ "${TAG}" == *-* ]]; then
+            PRERELEASE_ARGS+=(--prerelease)
+          fi
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" \
+              --title "CppUnitLite ${TAG}" \
+              --notes-file release-notes.md \
+              "${PRERELEASE_ARGS[@]}"
+            gh release upload "${TAG}" dist/* --clobber
+          else
+            gh release create "${TAG}" dist/* \
+              --title "CppUnitLite ${TAG}" \
+              --notes-file release-notes.md \
+              "${PRERELEASE_ARGS[@]}"
+          fi
