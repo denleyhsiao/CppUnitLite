@@ -77,7 +77,7 @@ docker run --rm -it -v "$PWD:/workspace" cppunitlite:dev
 * 源码：`cpack --config build/CPackSourceConfig.cmake`
 
 ## 发布（Tag 与自动构建）
-推送 `v*` 格式的标签（如 `v0.2.0`）会自动触发 [.github/workflows/ci.yml](.github/workflows/ci.yml)：
+推送 `v*` 格式的标签（如 `v0.2.0`）会自动触发 [.github/workflows/ci-release.yml](.github/workflows/ci-release.yml)：
 - 自动在 Linux、macOS、Windows 上编译并通过 `ctest` 验证静态库与动态库产物，生成安装包及 `SHA256SUMS.txt`。
 - 自动通过 [scripts/generate-changelog.sh](scripts/generate-changelog.sh) 提取 [CHANGELOG.md](CHANGELOG.md) 对应版本说明及自上一标签以来的提交记录。
 - 自动在 GitHub Releases 下载页面创建发布、展示 ChangeLog 并上传各平台构建产物。
@@ -105,8 +105,8 @@ git push origin v0.2.0
 ## 许可证
 本项目遵循 GNU General Public License version 2 or later（GPLv2+）协议发布，详见 [LICENSE](LICENSE)。
 
-[ci_image]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci.yml/badge.svg?branch=master
-[ci_url]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci.yml
+[ci_image]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci-release.yml/badge.svg?branch=master
+[ci_url]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci-release.yml
 
 [release_image]: https://img.shields.io/github/v/release/denleyhsiao/CppUnitLite?style=flat&logo=github
 [release_url]: https://github.com/denleyhsiao/CppUnitLite/releases

@@ -76,7 +76,7 @@ This repository includes a unit test example based on a deque (`DequeTest`), usi
 | Deque.h/Deque.cpp | deque definition & implementation |
 
 ## Release
-Pushing a version tag matching `v*` (for example `v0.2.0`) automatically triggers [.github/workflows/ci.yml](.github/workflows/ci.yml), which:
+Pushing a version tag matching `v*` (for example `v0.2.0`) automatically triggers [.github/workflows/ci-release.yml](.github/workflows/ci-release.yml), which:
 - Builds, tests (`ctest`), and packages static & shared release archives for Linux, macOS, and Windows (plus `SHA256SUMS.txt`).
 - Generates release notes from [CHANGELOG.md](CHANGELOG.md) and commit history since the previous tag via [scripts/generate-changelog.sh](scripts/generate-changelog.sh).
 - Publishes the changelog and prebuilt artifacts to the GitHub Releases page.
@@ -91,8 +91,8 @@ git push origin v0.2.0
 ## License
 Released under the terms of the GNU General Public License version 2 or later. See [LICENSE](LICENSE).
 
-[ci_image]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci.yml/badge.svg?branch=master
-[ci_url]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci.yml
+[ci_image]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci-release.yml/badge.svg?branch=master
+[ci_url]: https://github.com/denleyhsiao/CppUnitLite/actions/workflows/ci-release.yml
 
 [release_image]: https://img.shields.io/github/v/release/denleyhsiao/CppUnitLite?style=flat&logo=github
 [release_url]: https://github.com/denleyhsiao/CppUnitLite/releases

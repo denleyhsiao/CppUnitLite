@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `StringFrom(int)` overload to resolve `int` ambiguity in `CHECK_EQUAL`.
 - Exact assertion line number (`__LINE__`) reporting on `Failure` and `EqualsFailure`.
 - CMake package config export (`CppUnitLiteConfig.cmake`, `CppUnitLiteTargets.cmake`, `CppUnitLite::CppUnitLite` alias) and `CPPUNITLITE_BUILD_EXAMPLES` option.
-- GitHub Actions CI (`.github/workflows/ci.yml`) and tag-triggered Release workflow (`.github/workflows/release.yml`).
+- Unified GitHub Actions CI & tag-triggered Release workflow (`.github/workflows/ci-release.yml`).
 
 ### Changed
 - Upgraded minimum CMake version to `3.10` and modernized `CMakeLists.txt` / `example/CMakeLists.txt`.
